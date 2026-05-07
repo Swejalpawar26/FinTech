@@ -1,0 +1,507 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.container { padding: 1rem 0; }
+.search-bar { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+.search-bar input { flex: 1; padding: 8px 12px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 14px; }
+.topic-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.5rem; }
+.tag-btn { padding: 4px 12px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); color: var(--color-text-secondary); font-size: 12px; cursor: pointer; transition: all 0.15s; }
+.tag-btn.active, .tag-btn:hover { background: var(--color-background-info); color: var(--color-text-info); border-color: transparent; }
+.q-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); margin-bottom: 10px; overflow: hidden; }
+.q-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; user-select: none; }
+.q-header:hover { background: var(--color-background-secondary); }
+.q-num { min-width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; }
+.q-title { flex: 1; font-size: 14px; font-weight: 500; color: var(--color-text-primary); line-height: 1.4; }
+.q-tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.chevron { font-size: 16px; color: var(--color-text-tertiary); transition: transform 0.2s; }
+.q-body { display: none; padding: 0 16px 16px 56px; }
+.q-body.open { display: block; }
+.q-body p { font-size: 14px; color: var(--color-text-secondary); line-height: 1.7; margin-bottom: 10px; }
+.q-body p:last-child { margin-bottom: 0; }
+.q-body strong { color: var(--color-text-primary); font-weight: 500; }
+.point-list { list-style: none; padding: 0; }
+.point-list li { font-size: 14px; color: var(--color-text-secondary); padding: 5px 0 5px 16px; position: relative; line-height: 1.6; border-bottom: 0.5px solid var(--color-border-tertiary); }
+.point-list li:last-child { border-bottom: none; }
+.point-list li::before { content: '→'; position: absolute; left: 0; color: var(--color-text-tertiary); }
+.mini-head { font-size: 12px; font-weight: 500; color: var(--color-text-primary); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.col-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; }
+.col-title { font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+.stats { display: flex; gap: 8px; margin-bottom: 1rem; }
+.stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 8px 14px; font-size: 13px; color: var(--color-text-secondary); }
+.stat span { font-weight: 500; color: var(--color-text-primary); }
+</style>
+
+<div class="container">
+  <h2 class="sr-only">FinTech Study Notes — 20 Questions with Simple Language Answers</h2>
+  <div class="search-bar">
+    <input type="text" id="searchInput" placeholder="Search questions..." oninput="filterCards()">
+  </div>
+  <div class="topic-filters">
+    <button class="tag-btn active" onclick="filterTopic('all', this)">All (20)</button>
+    <button class="tag-btn" onclick="filterTopic('basics', this)">Basics</button>
+    <button class="tag-btn" onclick="filterTopic('robo', this)">Robo-Advisors</button>
+    <button class="tag-btn" onclick="filterTopic('trading', this)">Trading</button>
+    <button class="tag-btn" onclick="filterTopic('blockchain', this)">Blockchain</button>
+    <button class="tag-btn" onclick="filterTopic('regulation', this)">Regulation & Ethics</button>
+  </div>
+  <div class="stats">
+    <div class="stat">Showing <span id="visCount">20</span> of 20</div>
+    <div class="stat"><span id="openCount">0</span> open</div>
+  </div>
+  <div id="cardsList"></div>
+</div>
+
+<script>
+const qs = [
+  {
+    n: 1, topic: "basics",
+    q: "Define FinTech and explain its scope in investment management.",
+    body: `<p><strong>FinTech</strong> (Financial Technology) means using technology to improve or automate financial services. It combines software, apps, and data to make money-related tasks faster, cheaper, and easier.</p>
+    <p class="mini-head">Scope in Investment Management</p>
+    <ul class="point-list">
+      <li><strong>Robo-advisors</strong> — automated platforms that manage your investments without a human advisor</li>
+      <li><strong>Algorithmic trading</strong> — computers execute trades at high speed using pre-written rules</li>
+      <li><strong>Portfolio management apps</strong> — track all investments in one place (e.g., Zerodha, Groww)</li>
+      <li><strong>Big Data & AI</strong> — analyze huge amounts of market data to predict trends</li>
+      <li><strong>Blockchain</strong> — provides secure and transparent record-keeping for financial transactions</li>
+      <li><strong>Digital payments & lending</strong> — UPI, mobile wallets, peer-to-peer lending</li>
+    </ul>
+    <p style="margin-top:10px;">In short, FinTech has made investing accessible to everyone — not just the rich or institutions.</p>`
+  },
+  {
+    n: 2, topic: "robo",
+    q: "What are robo-advisors? Explain their working process.",
+    body: `<p><strong>Robo-advisors</strong> are online platforms that automatically manage your investments using computer algorithms — no human financial advisor needed. They are cheaper, available 24/7, and easy to use.</p>
+    <p class="mini-head">How they work — step by step</p>
+    <ul class="point-list">
+      <li><strong>Step 1 – Questionnaire:</strong> You answer questions about your age, income, goals, and risk tolerance</li>
+      <li><strong>Step 2 – Risk profiling:</strong> The algorithm classifies you as conservative, moderate, or aggressive investor</li>
+      <li><strong>Step 3 – Portfolio creation:</strong> It selects a mix of assets (stocks, bonds, ETFs) suited to your profile</li>
+      <li><strong>Step 4 – Auto-investing:</strong> Your money is invested automatically across chosen assets</li>
+      <li><strong>Step 5 – Rebalancing:</strong> If the portfolio drifts from its target (e.g., stocks rise too much), the system auto-adjusts</li>
+      <li><strong>Step 6 – Reporting:</strong> You get regular updates and can track performance anytime</li>
+    </ul>
+    <p style="margin-top:10px;"><strong>Examples:</strong> Betterment, Wealthfront (USA); Scripbox, Kuvera (India)</p>`
+  },
+  {
+    n: 3, topic: "trading",
+    q: "Explain algorithmic trading and give suitable examples.",
+    body: `<p><strong>Algorithmic trading</strong> (algo trading) means using computer programs to automatically buy and sell financial assets based on pre-set rules — without human emotions or delays.</p>
+    <p>The algorithm checks conditions like price, volume, and timing, then executes trades in milliseconds.</p>
+    <p class="mini-head">Common strategies with examples</p>
+    <ul class="point-list">
+      <li><strong>Moving Average Crossover:</strong> Buy when 50-day average crosses above 200-day average (a "Golden Cross")</li>
+      <li><strong>Arbitrage:</strong> If Reliance shares cost ₹2,400 on NSE and ₹2,402 on BSE, the algo instantly buys on NSE and sells on BSE</li>
+      <li><strong>Trend Following:</strong> If a stock keeps rising for 3 days, the algorithm buys it automatically</li>
+      <li><strong>Market Making:</strong> The algo simultaneously places buy and sell orders to earn the bid-ask spread</li>
+    </ul>
+    <p style="margin-top:10px;"><strong>Key Advantage:</strong> No emotion — computers don't panic or get greedy. They just follow rules.</p>`
+  },
+  {
+    n: 4, topic: "trading",
+    q: "Discuss the benefits and risks of high-frequency trading (HFT).",
+    body: `<p><strong>High-Frequency Trading (HFT)</strong> is an extreme form of algorithmic trading where computers execute thousands of trades per second, holding positions for just milliseconds.</p>
+    <div class="two-col">
+      <div class="col-card">
+        <div class="col-title">✅ Benefits</div>
+        <ul class="point-list">
+          <li>Adds <strong>liquidity</strong> — always someone ready to buy/sell</li>
+          <li>Narrows <strong>bid-ask spreads</strong> — better prices for everyone</li>
+          <li>Faster <strong>price discovery</strong> — markets reflect info quickly</li>
+          <li>Profits for HFT firms fuel <strong>technology innovation</strong></li>
+        </ul>
+      </div>
+      <div class="col-card">
+        <div class="col-title">⚠️ Risks</div>
+        <ul class="point-list">
+          <li>Can cause <strong>Flash Crashes</strong> (e.g., 2010 Dow crashed 1,000 pts in minutes)</li>
+          <li><strong>Unfair advantage</strong> — small investors can't compete with supercomputers</li>
+          <li>Market <strong>manipulation risks</strong> (spoofing, layering)</li>
+          <li>System failures can <strong>cascade</strong> into market-wide problems</li>
+        </ul>
+      </div>
+    </div>`
+  },
+  {
+    n: 5, topic: "blockchain",
+    q: "Explain the basic concept of blockchain technology and its features.",
+    body: `<p><strong>Blockchain</strong> is a digital ledger (record book) that is shared across many computers. Once data is recorded, it cannot be changed or deleted. Think of it as a chain of blocks, where each block contains transaction data.</p>
+    <p class="mini-head">Key features</p>
+    <ul class="point-list">
+      <li><strong>Decentralized:</strong> No single person or company controls it — it's distributed across thousands of computers (nodes)</li>
+      <li><strong>Immutable:</strong> Once a transaction is recorded, it can never be altered or deleted</li>
+      <li><strong>Transparent:</strong> Anyone can view the transaction history (in public blockchains)</li>
+      <li><strong>Secure:</strong> Uses cryptography (complex math) to protect data</li>
+      <li><strong>Consensus mechanism:</strong> All participants must agree before a transaction is added (Proof of Work / Proof of Stake)</li>
+      <li><strong>Smart Contracts:</strong> Self-executing programs that run automatically when conditions are met</li>
+    </ul>
+    <p style="margin-top:10px;"><strong>Simple analogy:</strong> Blockchain is like a Google Doc shared with thousands of people — everyone can see it, but no one can secretly edit past entries.</p>`
+  },
+  {
+    n: 6, topic: "blockchain",
+    q: "Compare Bitcoin and Ethereum in terms of design, use cases, and risks.",
+    body: `<div class="two-col">
+      <div class="col-card">
+        <div class="col-title">₿ Bitcoin</div>
+        <ul class="point-list">
+          <li><strong>Created:</strong> 2009 by Satoshi Nakamoto</li>
+          <li><strong>Design:</strong> Simple, focused on being digital money</li>
+          <li><strong>Use case:</strong> Store of value, peer-to-peer payments ("digital gold")</li>
+          <li><strong>Supply:</strong> Fixed at 21 million coins</li>
+          <li><strong>Consensus:</strong> Proof of Work (energy intensive)</li>
+          <li><strong>Risk:</strong> High price volatility, energy use, regulatory bans</li>
+        </ul>
+      </div>
+      <div class="col-card">
+        <div class="col-title">⧫ Ethereum</div>
+        <ul class="point-list">
+          <li><strong>Created:</strong> 2015 by Vitalik Buterin</li>
+          <li><strong>Design:</strong> Programmable platform for apps (dApps)</li>
+          <li><strong>Use case:</strong> Smart contracts, DeFi, NFTs, Web3</li>
+          <li><strong>Supply:</strong> No hard cap (but issuance is controlled)</li>
+          <li><strong>Consensus:</strong> Proof of Stake (energy efficient)</li>
+          <li><strong>Risk:</strong> Complex code bugs, competition from newer chains</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:10px;"><strong>Key difference:</strong> Bitcoin = digital currency. Ethereum = programmable blockchain platform.</p>`
+  },
+  {
+    n: 7, topic: "regulation",
+    q: "Explain how regulations influence innovation in FinTech.",
+    body: `<p>Regulations are rules set by governments or financial authorities to control how FinTech companies operate. They have both positive and negative effects on innovation.</p>
+    <div class="two-col">
+      <div class="col-card">
+        <div class="col-title">Promotes innovation</div>
+        <ul class="point-list">
+          <li><strong>Sandbox programs:</strong> RBI's regulatory sandbox lets startups test new products safely</li>
+          <li><strong>Consumer trust:</strong> Rules protect users, making them willing to try new FinTech products</li>
+          <li><strong>Level playing field:</strong> Clear rules allow new entrants to compete with big banks</li>
+        </ul>
+      </div>
+      <div class="col-card">
+        <div class="col-title">Restricts innovation</div>
+        <ul class="point-list">
+          <li><strong>Compliance costs:</strong> Small startups struggle with expensive legal requirements</li>
+          <li><strong>Slow approvals:</strong> Licensing delays slow product launches</li>
+          <li><strong>Data restrictions:</strong> Privacy laws limit how companies use customer data</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:10px;"><strong>Example:</strong> India's UPI grew rapidly because NPCI created clear, open regulations. China's crackdown on crypto stifled blockchain innovation there.</p>`
+  },
+  {
+    n: 8, topic: "robo",
+    q: "Describe cybersecurity challenges faced by robo-advisory platforms.",
+    body: `<p>Robo-advisors handle sensitive financial and personal data, making them attractive targets for cybercriminals.</p>
+    <p class="mini-head">Major cybersecurity challenges</p>
+    <ul class="point-list">
+      <li><strong>Data breaches:</strong> Hackers can steal client information (name, bank details, investment data)</li>
+      <li><strong>Phishing attacks:</strong> Fake emails trick users into revealing passwords or OTPs</li>
+      <li><strong>API vulnerabilities:</strong> Robo-advisors connect to banks/brokers via APIs; a weak API is an entry point for attackers</li>
+      <li><strong>Algorithm manipulation:</strong> Hackers may try to corrupt the AI model, causing wrong investment decisions</li>
+      <li><strong>DDoS attacks:</strong> Overloading servers with traffic to crash the platform during critical trading hours</li>
+      <li><strong>Insider threats:</strong> Employees with access to data may misuse it</li>
+      <li><strong>Regulatory non-compliance:</strong> Failing to meet data protection laws (GDPR, RBI guidelines) leads to penalties</li>
+    </ul>
+    <p style="margin-top:10px;"><strong>Solutions used:</strong> 2-factor authentication, end-to-end encryption, regular security audits, AI-based threat detection</p>`
+  },
+  {
+    n: 9, topic: "blockchain",
+    q: "Explain the concept of decentralized finance (DeFi).",
+    body: `<p><strong>DeFi (Decentralized Finance)</strong> means recreating traditional financial services — like loans, savings, trading — on a blockchain, without banks or middlemen.</p>
+    <p>Instead of going to a bank, you interact directly with a <strong>smart contract</strong> (a self-executing program on a blockchain).</p>
+    <p class="mini-head">Key DeFi services</p>
+    <ul class="point-list">
+      <li><strong>Lending/Borrowing:</strong> Deposit crypto as collateral, borrow another crypto — no bank needed (e.g., Aave, Compound)</li>
+      <li><strong>Decentralized Exchanges (DEX):</strong> Trade crypto directly with others, no exchange company involved (e.g., Uniswap)</li>
+      <li><strong>Yield Farming:</strong> Earn interest by providing liquidity to DeFi protocols</li>
+      <li><strong>Stablecoins:</strong> Crypto pegged to real currencies (e.g., USDC = $1) used in DeFi transactions</li>
+    </ul>
+    <p style="margin-top:10px;"><strong>Benefits:</strong> Open to anyone worldwide, no discrimination, transparent. <strong>Risks:</strong> Smart contract bugs, scams, extreme volatility, no legal protection.</p>`
+  },
+  {
+    n: 10, topic: "basics",
+    q: "Describe the role of FinTech in transforming traditional banking and investment systems.",
+    body: `<p>Traditional banking was slow, expensive, and required physical branches. FinTech has completely disrupted this model.</p>
+    <p class="mini-head">Key transformations</p>
+    <ul class="point-list">
+      <li><strong>Digital banking:</strong> No physical branch needed — open accounts, transfer money via apps (e.g., Paytm, PhonePe, NAVI)</li>
+      <li><strong>Instant payments:</strong> UPI enables real-time transfers 24/7 (₹100+ trillion processed monthly in India)</li>
+      <li><strong>Democratized investing:</strong> Apps like Zerodha, Groww let anyone invest with ₹1 — no broker or high minimums</li>
+      <li><strong>Alternative lending:</strong> P2P platforms (Faircent, LenDenClub) give loans without banks</li>
+      <li><strong>AI-driven credit scores:</strong> Non-traditional data (phone usage, shopping patterns) used for credit assessment</li>
+      <li><strong>InsurTech:</strong> Digital insurance with instant claims (e.g., Acko, Digit Insurance)</li>
+      <li><strong>Robo-wealth management:</strong> Automated portfolio management replaces costly human advisors</li>
+    </ul>`
+  },
+  {
+    n: 11, topic: "robo",
+    q: "Evaluate how robo-advisors work with a suitable example.",
+    body: `<p>Let's walk through a real-world example of using a robo-advisor like <strong>Scripbox (India)</strong>.</p>
+    <ul class="point-list">
+      <li><strong>You sign up</strong> and answer questions: age = 28, goal = retirement in 30 years, risk = moderate</li>
+      <li><strong>Algorithm profiles you</strong> as a "growth investor" and recommends 70% equity mutual funds, 30% debt funds</li>
+      <li><strong>Auto-SIP starts:</strong> ₹5,000/month invested automatically on the 1st of each month</li>
+      <li><strong>Rebalancing:</strong> If equity rises to 80%, the system sells some equity and buys more debt to restore 70/30 balance</li>
+      <li><strong>Tax optimization:</strong> Platform selects ELSS funds to save tax under Section 80C</li>
+      <li><strong>Dashboard:</strong> You track returns, projected corpus, and goal progress in real time</li>
+    </ul>
+    <p style="margin-top:10px;"><strong>Evaluation:</strong> Robo-advisors are excellent for disciplined, long-term investors. Weakness: they cannot handle complex situations like inheritance, business income, or emotional market events the way a human advisor can.</p>`
+  },
+  {
+    n: 12, topic: "trading",
+    q: "Differentiate between algorithmic trading and traditional trading.",
+    body: `<div class="two-col">
+      <div class="col-card">
+        <div class="col-title">Algorithmic Trading</div>
+        <ul class="point-list">
+          <li>Executed by computer programs</li>
+          <li>Millisecond execution speed</li>
+          <li>No emotions, strictly follows rules</li>
+          <li>Requires coding + technical knowledge</li>
+          <li>Can run 24/7 without breaks</li>
+          <li>Backtesting possible before live use</li>
+          <li>High setup cost (infrastructure, data)</li>
+        </ul>
+      </div>
+      <div class="col-card">
+        <div class="col-title">Traditional Trading</div>
+        <ul class="point-list">
+          <li>Executed by human traders</li>
+          <li>Seconds to minutes execution time</li>
+          <li>Subject to fear, greed, bias</li>
+          <li>Requires market knowledge and experience</li>
+          <li>Limited by trader's working hours</li>
+          <li>Decisions based on gut + analysis</li>
+          <li>Lower technology cost</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:10px;"><strong>Summary:</strong> Algorithmic trading is faster and more consistent; traditional trading can adapt better to unusual market situations.</p>`
+  },
+  {
+    n: 13, topic: "trading",
+    q: "Evaluate the importance of broker APIs in automated trading.",
+    body: `<p>A <strong>Broker API (Application Programming Interface)</strong> is a connection that allows your trading software/program to communicate directly with the stockbroker's system — to place orders, check prices, and manage portfolios automatically.</p>
+    <p class="mini-head">Why broker APIs are important</p>
+    <ul class="point-list">
+      <li><strong>Automation:</strong> Your algo can place thousands of orders per day without clicking anything manually</li>
+      <li><strong>Real-time data:</strong> Get live market prices, order book depth, trade history</li>
+      <li><strong>Speed:</strong> Orders are executed in milliseconds via API vs seconds via manual interface</li>
+      <li><strong>Integration:</strong> Connect your own Python/Java trading strategy to the broker's platform</li>
+      <li><strong>Risk management:</strong> APIs allow automatic stop-loss, position sizing, and portfolio checks</li>
+      <li><strong>Multi-platform:</strong> Trade across NSE, BSE, MCX through one API connection</li>
+    </ul>
+    <p style="margin-top:10px;"><strong>Examples:</strong> Zerodha Kite API, Upstox API, Angel One SmartAPI, Interactive Brokers API. Without broker APIs, algorithmic trading at scale would be impossible.</p>`
+  },
+  {
+    n: 14, topic: "blockchain",
+    q: "Discuss major applications of blockchain in finance.",
+    body: `<p>Blockchain is not just for cryptocurrency — it has many practical applications in finance.</p>
+    <ul class="point-list">
+      <li><strong>Cross-border payments:</strong> Traditional SWIFT transfers take 3-5 days and cost high fees. Blockchain payments happen in minutes at low cost (e.g., Ripple's XRP)</li>
+      <li><strong>Smart contracts:</strong> Insurance claims paid automatically when conditions are met — no paperwork, no delays</li>
+      <li><strong>Trade settlement:</strong> Stock trades normally settle in T+2 days. Blockchain can reduce this to T+0 (instant settlement)</li>
+      <li><strong>KYC (Know Your Customer):</strong> Store verified identity on blockchain — share across banks without repeating the process</li>
+      <li><strong>Bond issuance:</strong> World Bank issued the first blockchain bond ("bond-i") in 2018</li>
+      <li><strong>Central Bank Digital Currencies (CBDC):</strong> RBI's Digital Rupee (e₹) uses blockchain/DLT</li>
+      <li><strong>Supply chain finance:</strong> Track goods and release payments automatically when delivery is confirmed</li>
+    </ul>`
+  },
+  {
+    n: 15, topic: "blockchain",
+    q: "Differentiate between public and private blockchains.",
+    body: `<div class="two-col">
+      <div class="col-card">
+        <div class="col-title">Public Blockchain</div>
+        <ul class="point-list">
+          <li><strong>Access:</strong> Open to anyone worldwide</li>
+          <li><strong>Control:</strong> Fully decentralized — no single owner</li>
+          <li><strong>Transparency:</strong> All transactions visible publicly</li>
+          <li><strong>Speed:</strong> Slower (many nodes must agree)</li>
+          <li><strong>Examples:</strong> Bitcoin, Ethereum</li>
+          <li><strong>Use case:</strong> Cryptocurrency, DeFi, NFTs</li>
+        </ul>
+      </div>
+      <div class="col-card">
+        <div class="col-title">Private Blockchain</div>
+        <ul class="point-list">
+          <li><strong>Access:</strong> Only invited members can join</li>
+          <li><strong>Control:</strong> Centralized — one organization manages it</li>
+          <li><strong>Transparency:</strong> Visible only to authorized participants</li>
+          <li><strong>Speed:</strong> Faster (fewer nodes)</li>
+          <li><strong>Examples:</strong> Hyperledger Fabric, R3 Corda</li>
+          <li><strong>Use case:</strong> Banks, supply chain, enterprise</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:10px;"><strong>Simple analogy:</strong> Public blockchain = public library (anyone can read). Private blockchain = company's internal database (only employees access it).</p>`
+  },
+  {
+    n: 16, topic: "regulation",
+    q: "Analyze the regulatory framework governing FinTech in investment management.",
+    body: `<p>Regulation of FinTech in investment management involves multiple authorities and laws, especially in India.</p>
+    <p class="mini-head">Key regulatory bodies</p>
+    <ul class="point-list">
+      <li><strong>SEBI (India):</strong> Regulates robo-advisors as Investment Advisers under IA Regulations 2013. Must register, follow fee norms, maintain audit trails</li>
+      <li><strong>RBI:</strong> Oversees payment FinTechs, digital banking, and CBDC (Digital Rupee)</li>
+      <li><strong>IRDAI:</strong> Regulates InsurTech companies offering digital insurance</li>
+      <li><strong>IFSCA:</strong> Regulates FinTech at GIFT City (Gujarat International Finance Tech City)</li>
+    </ul>
+    <p class="mini-head">Key global frameworks</p>
+    <ul class="point-list">
+      <li><strong>EU MiFID II:</strong> Requires algorithm transparency and best execution proof</li>
+      <li><strong>SEC (USA):</strong> Robo-advisors must register as investment advisers, disclose conflicts of interest</li>
+      <li><strong>GDPR (Europe):</strong> Strict data privacy rules applicable to FinTech handling EU customer data</li>
+    </ul>
+    <p style="margin-top:10px;"><strong>Key challenge:</strong> Regulations differ country by country — global FinTechs must comply with multiple overlapping rules simultaneously.</p>`
+  },
+  {
+    n: 17, topic: "regulation",
+    q: "Discuss ethical considerations in FinTech adoption and investment practices.",
+    body: `<p>As FinTech grows, several ethical concerns have emerged that companies and regulators must address.</p>
+    <ul class="point-list">
+      <li><strong>Algorithmic bias:</strong> AI models may discriminate — e.g., denying loans to people from certain zip codes (inadvertently encoding racial bias)</li>
+      <li><strong>Data privacy:</strong> Companies collect massive data. Who owns it? Can users delete it? Can it be sold?</li>
+      <li><strong>Financial exclusion:</strong> Not everyone has a smartphone or internet — FinTech may deepen inequality for the digitally excluded</li>
+      <li><strong>Transparency (explainability):</strong> When a robo-advisor makes a bad recommendation, can the user understand why?</li>
+      <li><strong>Conflict of interest:</strong> Some robo-advisors recommend funds where they earn higher commissions — not purely in the client's interest</li>
+      <li><strong>Mis-selling:</strong> Aggressive digital marketing may push unsuitable investment products to unsophisticated investors</li>
+      <li><strong>Environmental impact:</strong> Bitcoin mining consumes as much electricity as some countries — is this ethical?</li>
+    </ul>`
+  },
+  {
+    n: 18, topic: "basics",
+    q: "A central bank is considering launching a CBDC. Identify its benefits and challenges.",
+    body: `<p>A <strong>CBDC (Central Bank Digital Currency)</strong> is a digital version of a country's official currency issued by the central bank. India's Digital Rupee (e₹) is a real example launched by RBI in 2022.</p>
+    <div class="two-col">
+      <div class="col-card">
+        <div class="col-title">✅ Benefits</div>
+        <ul class="point-list">
+          <li><strong>Financial inclusion:</strong> Reach unbanked populations with digital money</li>
+          <li><strong>Faster payments:</strong> Instant cross-border transactions without SWIFT</li>
+          <li><strong>Lower costs:</strong> Reduces currency printing, distribution costs</li>
+          <li><strong>Programmable money:</strong> Subsidies can be targeted (e.g., only for food, not alcohol)</li>
+          <li><strong>Reduced black money:</strong> All transactions traceable</li>
+        </ul>
+      </div>
+      <div class="col-card">
+        <div class="col-title">⚠️ Challenges</div>
+        <ul class="point-list">
+          <li><strong>Privacy concerns:</strong> Government can track every transaction</li>
+          <li><strong>Cybersecurity risk:</strong> A hack of the CBDC system = national financial crisis</li>
+          <li><strong>Bank disintermediation:</strong> If people hold CBDC directly, banks lose deposits</li>
+          <li><strong>Technology literacy:</strong> Rural populations may not know how to use it</li>
+          <li><strong>System failure risk:</strong> If servers go down, the entire economy is affected</li>
+        </ul>
+      </div>
+    </div>`
+  },
+  {
+    n: 19, topic: "basics",
+    q: "Discuss the evolution of FinTech in investment management with suitable examples.",
+    body: `<p>FinTech in investment management has evolved in clear phases over the decades.</p>
+    <ul class="point-list">
+      <li><strong>1970s–1980s (Digitization):</strong> Stock exchanges moved from paper to electronic trading. NASDAQ became the first electronic exchange (1971)</li>
+      <li><strong>1990s (Internet Era):</strong> Online brokerages emerged — investors could trade from home. E*TRADE launched in 1992</li>
+      <li><strong>2000s (Algorithmic Trading):</strong> Hedge funds adopted complex algorithms and HFT. Flash crash of 2010 highlighted risks</li>
+      <li><strong>2008–2012 (Post-Crisis FinTech Boom):</strong> Distrust of banks + smartphones led to FinTech startups. Betterment (2010) and Wealthfront (2011) launched as first robo-advisors</li>
+      <li><strong>2013–2018 (Crypto & Blockchain):</strong> Bitcoin gained mainstream attention. Ethereum launched smart contracts. ICO boom happened</li>
+      <li><strong>2019–present (AI + DeFi + CBDC):</strong> AI-driven investment tools, DeFi platforms, and government CBDCs. In India — Zerodha, Groww, and RBI's Digital Rupee</li>
+    </ul>`
+  },
+  {
+    n: 20, topic: "robo",
+    q: "Discuss the business model and features of robo-advisors.",
+    body: `<p>Robo-advisors have a unique business model that differs from traditional wealth managers.</p>
+    <p class="mini-head">Business model</p>
+    <ul class="point-list">
+      <li><strong>Revenue:</strong> Charge an annual fee of 0.25%–0.50% of assets under management (AUM) — much lower than human advisors who charge 1%–2%</li>
+      <li><strong>Scale:</strong> Low marginal cost — one algorithm serves thousands of clients simultaneously</li>
+      <li><strong>Revenue streams:</strong> Management fees + premium plans + fund expense ratios + interest on cash</li>
+      <li><strong>Target market:</strong> Millennials, first-time investors, mass-affluent segment</li>
+    </ul>
+    <p class="mini-head">Key features</p>
+    <ul class="point-list">
+      <li><strong>Goal-based planning:</strong> Set goals (retirement, home, education) and track progress</li>
+      <li><strong>Auto-rebalancing:</strong> Portfolio automatically maintained at target allocation</li>
+      <li><strong>Tax-loss harvesting:</strong> Sell losing investments to offset taxable gains (available on premium plans)</li>
+      <li><strong>Low minimums:</strong> Start investing with ₹500 or even less</li>
+      <li><strong>Diversification:</strong> Invest across asset classes, geographies, and sectors automatically</li>
+      <li><strong>Transparency:</strong> Clear fee disclosure, no hidden charges</li>
+    </ul>`
+  }
+];
+
+const tagColors = {
+  basics: {bg:'var(--color-background-info)',fg:'var(--color-text-info)',num:'#E6F1FB'},
+  robo: {bg:'#EAF3DE',fg:'#3B6D11',num:'#C0DD97'},
+  trading: {bg:'#FAEEDA',fg:'#854F0B',num:'#FAC775'},
+  blockchain: {bg:'#EEEDFE',fg:'#534AB7',num:'#CECBF6'},
+  regulation: {bg:'#FAECE7',fg:'#993C1D',num:'#F5C4B3'}
+};
+const tagLabels = {basics:'Basics',robo:'Robo-Advisors',trading:'Trading',blockchain:'Blockchain',regulation:'Regulation & Ethics'};
+
+let currentTopic = 'all';
+let openCards = new Set();
+
+function renderCards(filtered) {
+  const list = document.getElementById('cardsList');
+  list.innerHTML = '';
+  filtered.forEach(q => {
+    const c = tagColors[q.topic];
+    const isOpen = openCards.has(q.n);
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.dataset.n = q.n;
+    card.innerHTML = `
+      <div class="q-header" onclick="toggleCard(${q.n}, this)">
+        <div class="q-num" style="background:${c.num};color:${c.fg};">${q.n}</div>
+        <div class="q-title">Q${q.n}. ${q.q}</div>
+        <span class="q-tag" style="background:${c.bg};color:${c.fg};">${tagLabels[q.topic]}</span>
+        <i class="ti ti-chevron-down chevron" style="${isOpen?'transform:rotate(180deg)':''}" aria-hidden="true"></i>
+      </div>
+      <div class="q-body${isOpen?' open':''}">${q.body}</div>
+    `;
+    list.appendChild(card);
+  });
+  document.getElementById('visCount').textContent = filtered.length;
+}
+
+function toggleCard(n, headerEl) {
+  const body = headerEl.nextElementSibling;
+  const chevron = headerEl.querySelector('.chevron');
+  if (openCards.has(n)) {
+    openCards.delete(n);
+    body.classList.remove('open');
+    chevron.style.transform = '';
+  } else {
+    openCards.add(n);
+    body.classList.add('open');
+    chevron.style.transform = 'rotate(180deg)';
+  }
+  document.getElementById('openCount').textContent = openCards.size;
+}
+
+function filterTopic(topic, btn) {
+  currentTopic = topic;
+  document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function filterCards() { applyFilters(); }
+
+function applyFilters() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  let filtered = qs;
+  if (currentTopic !== 'all') filtered = filtered.filter(q => q.topic === currentTopic);
+  if (search) filtered = filtered.filter(q => q.q.toLowerCase().includes(search) || q.n.toString().includes(search));
+  renderCards(filtered);
+}
+
+renderCards(qs);
+</script>
